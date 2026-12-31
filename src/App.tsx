@@ -490,6 +490,10 @@ export default function App() {
         setAuthError('লগইন পপআপ বন্ধ করা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
       } else if (code === 'auth/popup-blocked') {
         setAuthError('ব্রাউজার পপআপ ব্লক করেছে। পপআপ অনুমতি দিয়ে আবার চেষ্টা করুন।');
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthError(
+          `এই ডোমেইনটি (${window.location.hostname}) Firebase-এ অনুমোদিত নয়। Firebase Console → Authentication → Settings → Authorized domains-এ এই ডোমেইনটি যোগ করুন।`
+        );
       } else {
         setAuthError('লগইন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।');
       }
