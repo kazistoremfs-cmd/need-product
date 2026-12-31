@@ -1,0 +1,6 @@
+{
+  "name": "প্রোডাক্ট ও কাস্টমার ডিমান্ড রিপোর্ট",
+  "description": "কাজী স্টোর (আশুগঞ্জ, ব্রাহ্মণবাড়িয়া)-এর দৈনিক কাস্টমার ডিমান্ড ও মাসিক রিপোর্ট ট্র্যাকার।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,92 @@
+{
+  "entities": {
+    "DemandEntry": {
+      "title": "Demand Entry",
+      "description": "A single daily customer product or service demand record owned by the authorized shop account holder.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the authorized owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Product or service name requested by the customer.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "qty": {
+          "type": "integer",
+          "description": "Number of customer requests or quantity for this entry."
+        },
+        "date": {
+          "type": "string",
+          "description": "Local calendar date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional short note about the customer inquiry.",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the record was created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the record was last updated."
+        }
+      },
+      "required": ["ownerId", "name", "qty", "date", "createdAt", "updatedAt"]
+    },
+    "ShopSettings": {
+      "title": "Shop Settings",
+      "description": "Display name and location for reports and printouts, editable only by the authorized owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the authorized owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Shop display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "location": {
+          "type": "string",
+          "description": "Shop address or location text.",
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were last saved."
+        }
+      },
+      "required": ["ownerId", "name", "location", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/demandEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/DemandEntry" },
+      "description": "Private daily customer demand log entries strictly accessible only to the verified single owner account."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/ShopSettings" },
+      "description": "Shop profile metadata document (e.g. settingId='shop') strictly accessible only to the verified single owner account."
+    }
+  }
+}

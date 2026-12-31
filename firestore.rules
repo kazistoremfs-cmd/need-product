@@ -1,0 +1,134 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Strict single authorized account holder check (prevents email spoofing via email_verified)
+    function isAuthorizedOwner() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'kazistore.mfs@gmail.com';
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidDemandEntry(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'qty', 'date', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'qty', 'date', 'note', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 160
+        && data.qty is int
+        && data.qty >= 1
+        && data.qty <= 9999
+        && data.date is string
+        && data.date.size() == 10
+        && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShopSettings(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'location', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'location', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 120
+        && data.location is string
+        && data.location.size() <= 200
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Demand Entries Collection ---
+    match /demandEntries/{entryId} {
+      allow get: if isAuthorizedOwner()
+        && isValidId(entryId)
+        && (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if isAuthorizedOwner()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isAuthorizedOwner()
+        && isValidId(entryId)
+        && isValidDemandEntry(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAuthorizedOwner()
+        && isValidId(entryId)
+        && isValidDemandEntry(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit entry details or increment quantity
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'qty', 'date', 'note', 'updatedAt'])
+        );
+
+      allow delete: if isAuthorizedOwner()
+        && isValidId(entryId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Shop Settings Collection ---
+    match /settings/{settingId} {
+      allow get: if isAuthorizedOwner()
+        && isValidId(settingId)
+        && settingId == 'shop'
+        && (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if false;
+
+      allow create: if isAuthorizedOwner()
+        && isValidId(settingId)
+        && settingId == 'shop'
+        && isValidShopSettings(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAuthorizedOwner()
+        && isValidId(settingId)
+        && settingId == 'shop'
+        && isValidShopSettings(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update shop profile name/location
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'location', 'updatedAt'])
+        );
+
+      allow delete: if false;
+    }
+  }
+}
